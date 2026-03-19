@@ -1,3 +1,5 @@
+"""Backward-compatible thin wrapper for CodexSIEM startup."""
+
 """Preflight launcher for CodexSIEM.
 
 Intentionally avoids square-bracket syntax to reduce merge/edit corruption risk.
@@ -16,6 +18,10 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from startup_launcher import main
 
 
 def _compile_target(path: Path) -> bool:

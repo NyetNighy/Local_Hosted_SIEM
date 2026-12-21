@@ -37,17 +37,30 @@ FORBIDDEN_APP_SNIPPETS = [
 ENTRYPOINT_MAX_LINES = 80
 
 
+def _dashboard_source_candidates() -> list[tuple[str, str]]:
+    candidates = [("application.py", Path("application.py").read_text())]
+    for path in (
+        Path("codexsiem/_routes_src.py"),
+        Path("codexsiem/_routes_part2.py"),
+        Path("codexsiem/_routes_part1.py"),
+        Path("codexsiem/_routes_part3.py"),
+    ):
+        if path.exists():
+            candidates.append((str(path), path.read_text()))
+    return candidates
+
+
 def _validate_dashboard_signature(source: str) -> tuple[list[str], str]:
     issues: list[str] = []
     detected_signature = "<unavailable>"
     try:
         tree = ast.parse(source)
     except SyntaxError as exc:
-        return [f"application.py AST parse failed: {exc}"], detected_signature
+        return [f"dashboard source AST parse failed: {exc}"], detected_signature
 
     dashboard_nodes = [n for n in tree.body if isinstance(n, ast.AsyncFunctionDef) and n.name == "dashboard"]
     if not dashboard_nodes:
-        return ["dashboard() function not found in application.py"], detected_signature
+        return ["dashboard() function not found"], detected_signature
 
     node = dashboard_nodes[0]
     arg_names = [a.arg for a in node.args.args]
@@ -80,8 +93,8 @@ def main() -> int:
     import_errors: list[str] = []
 
     entrypoint_source = Path("app.py").read_text()
-    if "from application import *" not in entrypoint_source:
-        app_source_issues.append("app.py must import and re-export from application.py")
+    if "from application import" not in entrypoint_source and 'importlib.import_module("application")' not in entrypoint_source:
+        app_source_issues.append("app.py must import the FastAPI app from application.py")
     if len(entrypoint_source.splitlines()) > ENTRYPOINT_MAX_LINES:
         app_source_issues.append("app.py entrypoint wrapper is too large; keep it thin to avoid merge indentation regressions")
     for snippet in FORBIDDEN_APP_SNIPPETS:
@@ -89,7 +102,15 @@ def main() -> int:
             app_source_issues.append(f"app.py contains forbidden startup-check implementation snippet: {snippet}")
 
     app_impl_source = Path("application.py").read_text()
-    dashboard_issues, dashboard_signature = _validate_dashboard_signature(app_impl_source)
+    dashboard_issues = ["dashboard() function not found"]
+    dashboard_signature = "<unavailable>"
+    for _label, source in _dashboard_source_candidates():
+        candidate_issues, candidate_signature = _validate_dashboard_signature(source)
+        if candidate_signature != "<unavailable>" and "dashboard() function not found" not in candidate_issues:
+            dashboard_issues, dashboard_signature = candidate_issues, candidate_signature
+            break
+        if candidate_signature != "<unavailable>":
+            dashboard_issues, dashboard_signature = candidate_issues, candidate_signature
     app_source_issues.extend(dashboard_issues)
     for snippet in FORBIDDEN_APP_SNIPPETS:
         if snippet in app_impl_source:

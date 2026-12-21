@@ -5,8 +5,11 @@ import os
 import sys
 from pathlib import Path
 
+from codexsiem.envfile import load_local_env
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+load_local_env(BASE_DIR / ".env")
 TEMPLATES_DIR = BASE_DIR / "templates"
 RULES_DIR = BASE_DIR / "rules"
 DETECTION_RULES_PATH = Path(
@@ -18,6 +21,7 @@ SYNC_MINUTES = int(os.getenv("SIEM_SYNC_MINUTES", "15"))
 APP_TITLE = os.getenv("SIEM_APP_TITLE", "M365 Multi-Tenant SIEM")
 
 _DEFAULT_SESSION_SECRET = "change-me-in-production"
+_PLACEHOLDER_SESSION_SECRET = "replace-with-long-random-string"
 SESSION_SECRET = os.getenv("SIEM_SESSION_SECRET", _DEFAULT_SESSION_SECRET)
 SESSION_HTTPS_ONLY = os.getenv("SIEM_SESSION_HTTPS_ONLY", "false").lower() == "true"
 ALLOW_INSECURE = os.getenv("SIEM_ALLOW_INSECURE", "false").lower() == "true"
@@ -68,12 +72,16 @@ ALLOWED_ROLES = {ROLE_ADMIN, ROLE_MANAGER, ROLE_USER}
 
 def validate_runtime_config() -> None:
     """Refuse insecure defaults unless explicitly allowed for local demos."""
-    if SESSION_SECRET == _DEFAULT_SESSION_SECRET and not ALLOW_INSECURE:
+    insecure_secrets = {"", _DEFAULT_SESSION_SECRET, _PLACEHOLDER_SESSION_SECRET}
+    if SESSION_SECRET in insecure_secrets and not ALLOW_INSECURE:
         print(
             "ERROR: SIEM_SESSION_SECRET is unset or using the insecure default.\n"
-            "Set a strong random value, e.g.:\n"
+            "Generate a local value and put it in a gitignored .env file:\n"
+            "  cp .env.example .env\n"
+            "  python scripts/generate_local_secrets.py --write\n"
+            "Or export a strong random value, e.g.:\n"
             '  export SIEM_SESSION_SECRET=$(python -c "import secrets; print(secrets.token_urlsafe(48))")\n'
-            "For local demos only, set SIEM_ALLOW_INSECURE=true.",
+            "See docs/local-setup.md. For local demos only, set SIEM_ALLOW_INSECURE=true.",
             file=sys.stderr,
         )
         raise SystemExit(1)

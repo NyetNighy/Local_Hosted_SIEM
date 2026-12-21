@@ -2,8 +2,11 @@
 """Start CodexSIEM with uvicorn.
 
 Usage:
-  export SIEM_SESSION_SECRET=$(python -c "import secrets; print(secrets.token_urlsafe(48))")
+  cp .env.example .env
+  python scripts/generate_local_secrets.py --write
   python run_server.py --host 0.0.0.0 --port 8000
+
+See docs/local-setup.md for SIEM_SESSION_SECRET and admin credential generation.
 """
 from __future__ import annotations
 

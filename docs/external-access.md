@@ -73,8 +73,8 @@ Then run Certbot to issue cert and enforce HTTPS redirect.
 
 ## 5) App security checklist for external use
 
-- Set strong `SIEM_SESSION_SECRET`.
-- Use strong admin password; rotate credentials.
+- Set strong `SIEM_SESSION_SECRET` generated locally (see [`docs/local-setup.md`](local-setup.md)).
+- Use a strong admin password; rotate credentials. Do not commit `.env`.
 - Use RBAC roles (`admin`, `manager`, `user`) for least privilege.
 - Backup `siem.db` securely.
 

@@ -14,21 +14,63 @@ A lightweight **multi-tenant Microsoft 365 SIEM** that:
 
 ## Quick start
 
+This repository does not include a committed `.env` file. Create secrets locally:
+
 ```bash
 python -m venv .venv
 source .venv/bin/activate   # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 
-export SIEM_SESSION_SECRET=$(python -c "import secrets; print(secrets.token_urlsafe(48))")
-# Local demo only (skip if you set a real secret above):
-# export SIEM_ALLOW_INSECURE=true
+cp .env.example .env
+python scripts/generate_local_secrets.py --write
 
 python run_server.py --host 0.0.0.0 --port 8000
 ```
 
 Open: **http://localhost:8000** (not `0.0.0.0`).
 
-On first run with no users, you are redirected to `/setup` to create the initial **Admin** account.
+`generate_local_secrets.py --write` fills the gitignored `.env` with a random `SIEM_SESSION_SECRET` and hashed admin credentials, then prints the admin password once. Store that password securely. If `.env` still contains the example placeholder, `--write` replaces it.
+
+If you prefer to create the Admin account in the UI, leave the `SIEM_ADMIN_*` values unset. On first run with no users, you are redirected to `/setup`.
+
+### Generate `SIEM_SESSION_SECRET` yourself
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+```
+
+Put the value in `.env`, or export it:
+
+```bash
+export SIEM_SESSION_SECRET=$(python -c "import secrets; print(secrets.token_urlsafe(48))")
+```
+
+### Generate admin credentials yourself
+
+Hashed bootstrap credentials:
+
+```bash
+python - <<'PY'
+from getpass import getpass
+from auth import hash_password
+
+password = getpass("Admin password: ")
+salt_hex, digest_hex = hash_password(password)
+print("SIEM_ADMIN_USERNAME=admin")
+print(f"SIEM_ADMIN_SALT={salt_hex}")
+print(f"SIEM_ADMIN_PASSWORD_HASH={digest_hex}")
+PY
+```
+
+Add those lines to `.env`. Do not store the plaintext password in `.env` or git.
+
+Full local secret guide: [`docs/local-setup.md`](docs/local-setup.md).
+
+Local demo only (skip if you set a real secret above):
+
+```bash
+export SIEM_ALLOW_INSECURE=true
+```
 
 Alternative entrypoints:
 
@@ -188,7 +230,8 @@ See [`.env.example`](.env.example). Important variables:
 
 | Variable | Purpose |
 |----------|---------|
-| `SIEM_SESSION_SECRET` | Required in production (long random string) |
+| `SIEM_SESSION_SECRET` | Required in production (long random string). Generate locally; see [`docs/local-setup.md`](docs/local-setup.md) |
+| `SIEM_ADMIN_USERNAME` / `SIEM_ADMIN_SALT` / `SIEM_ADMIN_PASSWORD_HASH` | Optional hashed admin bootstrap. Leave unset to use `/setup` |
 | `SIEM_ALLOW_INSECURE` | Allow default session secret for local demos only |
 | `SIEM_DB_PATH` | SQLite path (default `siem.db`) |
 | `SIEM_SYNC_MINUTES` | Graph lookback floor in minutes (default `15`) |
@@ -235,7 +278,7 @@ export SIEM_SSO_REQUIRE_MFA=true
 1. Put the app behind a reverse proxy with TLS (Nginx, Traefik, Caddy, or cloud LB).
 2. Expose only HTTPS; do not expose plain HTTP directly.
 3. Restrict source IPs where possible (office/VPN).
-4. Use a strong `SIEM_SESSION_SECRET` and rotate it periodically.
+4. Use a strong `SIEM_SESSION_SECRET` generated locally and rotate it periodically. Keep `.env` out of git.
 5. Keep tenant client secrets in env vars or a secret manager (not in the DB as plaintext for new tenants).
 6. External access guide: [`docs/external-access.md`](docs/external-access.md).
 

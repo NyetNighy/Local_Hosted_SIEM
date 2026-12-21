@@ -4,6 +4,10 @@ import os
 import secrets
 from typing import Tuple
 
+from codexsiem.envfile import load_local_env
+
+load_local_env()
+
 
 def _iter_count() -> int:
     return int(os.getenv("SIEM_PBKDF2_ITERATIONS", "600000"))

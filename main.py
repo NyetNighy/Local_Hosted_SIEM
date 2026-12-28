@@ -41,5 +41,3 @@ def __getattr__(name: str):
 
 
 app = _load_app()
-
-from application import *  # noqa: F401,F403

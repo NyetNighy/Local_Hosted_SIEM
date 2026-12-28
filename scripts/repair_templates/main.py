@@ -1,12 +1,20 @@
-"""Alternative ASGI entrypoint wrapper with safe fallback mode."""
+"""Alternative ASGI entrypoint wrapper with safe fallback mode.
+
+Use `uvicorn main:app` for operational startup to avoid accidental local
+merge-conflict breakage in `app.py`.
+"""
+
 import importlib
+
 from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 
 _application_module = None
 
+
 def _fallback_startup_app(exc: Exception) -> FastAPI:
     fallback = FastAPI(title="CodexSIEM Startup Error")
+
     @fallback.get("/", response_class=PlainTextResponse)
     async def startup_error() -> str:
         return (
@@ -16,6 +24,7 @@ def _fallback_startup_app(exc: Exception) -> FastAPI:
         )
     return fallback
 
+
 def _load_app() -> FastAPI:
     global _application_module  # noqa: PLW0603
     try:
@@ -24,9 +33,11 @@ def _load_app() -> FastAPI:
     except Exception as exc:  # noqa: BLE001
         return _fallback_startup_app(exc)
 
+
 def __getattr__(name: str):
     if _application_module is not None and hasattr(_application_module, name):
         return getattr(_application_module, name)
     raise AttributeError(name)
+
 
 app = _load_app()

@@ -60,7 +60,7 @@ def _validate_entrypoint_wrappers() -> int:
     targets = (("app.py", "app.py"), ("main.py", "main.py"))
     for filename, label in targets:
         source = (ROOT / filename).read_text()
-        if "importlib.import_module(\"application\")" not in source:
+        if 'importlib.import_module("application")' not in source:
             print(
                 f"Preflight wrapper check failed: {label} must load application.py via importlib.",
                 file=sys.stderr,

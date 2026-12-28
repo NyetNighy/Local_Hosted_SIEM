@@ -30,7 +30,7 @@ def test_dashboard_template_renders_with_minimal_context():
         alerts=[],
     )
 
-    assert "No alerts found for the current filter." in rendered
+    assert "No alerts found for the current search." in rendered
 
 
 def test_tenants_template_renders_with_minimal_context():
@@ -44,7 +44,6 @@ def test_tenants_template_renders_with_minimal_context():
     )
 
     assert "No tenants configured yet." in rendered
-from jinja2 import Environment, FileSystemLoader
 
 
 def test_dashboard_template_parses():
